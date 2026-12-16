@@ -105,6 +105,50 @@ describe('checks', () => {
 
   });
 
+  describe('checkChtCouchDbBuild', () => {
+
+    const couchUrl = 'http://admin:pass@localhost:5984/';
+
+    it('accepts the CouchDB image shipped with the CHT', async () => {
+      sinon.spy(console, 'log');
+      sinon.stub(request, 'get').resolves('cht-couchdb');
+      await service.checkChtCouchDbBuild(couchUrl);
+      chai.expect(request.get.args[0][0]).to.deep.equal({
+        json: true,
+        url: 'http://admin:pass@localhost:5984/_node/_local/_config/cht/build',
+      });
+      chai.expect(log(0)).to.equal('CouchDB build: cht-couchdb');
+    });
+
+    it('throws when the build marker is missing, which is what a stock image returns', () => {
+      sinon.stub(request, 'get').rejects({ status: 404 });
+      return service.checkChtCouchDbBuild(couchUrl)
+        .then(() => chai.assert.fail('should have thrown'))
+        .catch(err => {
+          chai.expect(err.message).to.include('not the CouchDB image shipped with the CHT');
+        });
+    });
+
+    it('throws when the build marker is unexpected', () => {
+      sinon.stub(request, 'get').resolves('something-else');
+      return service.checkChtCouchDbBuild(couchUrl)
+        .then(() => chai.assert.fail('should have thrown'))
+        .catch(err => {
+          chai.expect(err.message).to.include('Unexpected CouchDB build marker "something-else"');
+        });
+    });
+
+    it('rethrows non-HTTP errors', () => {
+      sinon.stub(request, 'get').rejects('boom');
+      return service.checkChtCouchDbBuild(couchUrl)
+        .then(() => chai.assert.fail('should have thrown'))
+        .catch(err => {
+          chai.expect(err.toString()).to.equal('boom');
+        });
+    });
+
+  });
+
   describe('checkCouchDbCluster', () => {
 
     it('set up correctly', async () => {
