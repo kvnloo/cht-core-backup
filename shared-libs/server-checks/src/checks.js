@@ -1,6 +1,8 @@
 const request = require('@medic/couch-request');
 
 const MIN_COUCHDB_VERSION = { major: 3, minor: 3 };
+const CHT_BUILD_URL = '_node/_local/_config/cht/build';
+const CHT_BUILD_MARKER = 'cht-couchdb';
 const SYSTEM_DBS = [ '_users', '_replicator', '_global_changes' ];
 
 /* eslint-disable no-console */
@@ -107,6 +109,27 @@ const checkCouchDbVersion = async (couchUrl) => {
   console.log(`CouchDB Version: ${version}`);
 };
 
+const checkChtCouchDbBuild = async (couchUrl) => {
+  let build;
+  try {
+    build = await request.get({ url: `${couchUrl}${CHT_BUILD_URL}`, json: true });
+  } catch (err) {
+    if (err.status === 404) {
+      throw new Error('This CouchDB is not the CouchDB image shipped with the CHT: it does not report a CHT ' +
+                      `build at /${CHT_BUILD_URL}. Start the API against the CouchDB image that comes with the ` +
+                      'CHT, a stock CouchDB image is not supported.');
+    }
+    throw err;
+  }
+
+  if (build !== CHT_BUILD_MARKER) {
+    throw new Error(`Unexpected CouchDB build marker "${build}", expected "${CHT_BUILD_MARKER}". ` +
+                    'Start the API against the CouchDB image that comes with the CHT.');
+  }
+
+  console.log(`CouchDB build: ${build}`);
+};
+
 module.exports = {
   checkNodeVersion,
   checkServerUrl,
@@ -114,4 +137,5 @@ module.exports = {
   checkCouchDbNoAdminPartyMode,
   checkCouchDbCluster,
   checkCouchDbSystemDbs,
+  checkChtCouchDbBuild,
 };
