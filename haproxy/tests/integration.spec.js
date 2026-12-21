@@ -47,4 +47,21 @@ describe('HAProxy with mock CouchDB', function() {
     expect(data.error).to.equal('502 Bad Gateway');
     
   });
+
+  it('should close open requests when couchdb is marked as down', async function() {
+    this.timeout(30000);
+    const execInCouchDbs = async (command) => {
+      const { stdout } = await exec('docker ps -q --filter name=tests-mock-couchdb');
+      await Promise.all(stdout.trim().split('\n').map(id => exec(`docker exec ${id} ${command}`)));
+    };
+
+    const request = exec('curl -s --max-time 25 http://127.0.0.1:15984/slow');
+    try {
+      await execInCouchDbs('touch /tmp/unhealthy');
+      const { stdout } = await request;
+      expect(JSON.parse(stdout).error).to.equal('503 Service Unavailable');
+    } finally {
+      await execInCouchDbs('rm -f /tmp/unhealthy');
+    }
+  });
 });

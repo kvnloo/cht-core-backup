@@ -3,4 +3,6 @@ backend couchdb-servers
   retry-on all-retryable-errors
   log global
   retries 5
+  # a restarting CouchDB node can accept a changes request and never respond, so clients have to be disconnected to retry
+  default-server on-marked-down shutdown-sessions
   # servers are added at runtime, in entrypoint.sh, based on $COUCHDB_SERVERS
